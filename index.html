@@ -8,7 +8,7 @@
   <style>
     * { box-sizing: border-box; }
 
-    html { overflow-anchor: none; scroll-behavior: smooth; scroll-padding-top: 86px; }
+    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
 
     body {
       margin: 0;
@@ -179,20 +179,10 @@
     }
     .result-track { height: 12px; margin-top: 6px; background: #26262E; }
     .result-fill { width: 0; height: 100%; transition: width 0.3s; }
+    .vote-heads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .vote-heads img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; }
+    #kr-heads img { transform: scale(1.14); }
   </style>
-  <script>
-    history.scrollRestoration = 'manual';
-
-    if (location.hash) {
-      history.replaceState(null, '', location.pathname + location.search);
-    }
-
-    window.addEventListener('pageshow', function () {
-      requestAnimationFrame(function () {
-        if (!location.hash) window.scrollTo({top: 0, behavior: 'instant'});
-      });
-    });
-  </script>
 </head>
 
 <body>
@@ -338,14 +328,17 @@
           <div class="row">
             <div class="result-label"><span>柳義氣</span><span id="tw-count">0 票</span></div>
             <div class="result-track"><div class="result-fill" id="tw-bar" style="background: #B05CE8"></div></div>
+            <div class="vote-heads" id="tw-heads"></div>
           </div>
           <div class="row">
             <div class="result-label"><span>黃不禮志</span><span id="kr-count">0 票</span></div>
             <div class="result-track"><div class="result-fill" id="kr-bar" style="background: #9DE8F4"></div></div>
+            <div class="vote-heads" id="kr-heads"></div>
           </div>
           <div class="row">
             <div class="result-label"><span>香奈噁</span><span id="us-count">0 票</span></div>
             <div class="result-track"><div class="result-fill" id="us-bar" style="background: #FF78BF"></div></div>
+            <div class="vote-heads" id="us-heads"></div>
           </div>
         </div>
       </div>
@@ -516,10 +509,31 @@
       return Number.isSafeInteger(count) && count >= 0 ? count : 0;
     }
 
+    const headPictures = {
+      tw: ['tw-head.png'],
+      kr: ['kr-head-1.png', 'kr-head-2.png'],
+      us: ['us-head.png']
+    };
+
+    function showHeads(candidate, count) {
+      const row = document.getElementById(candidate + '-heads');
+      const pictures = headPictures[candidate];
+      if (row.children.length === count) return;
+
+      row.textContent = '';
+      for (let i = 0; i < count; i++) {
+        const head = document.createElement('img');
+        head.src = pictures[i % pictures.length];
+        head.alt = '';
+        row.appendChild(head);
+      }
+    }
+
     function showCounts(counts) {
       const total = voteCount(counts, 'tw') + voteCount(counts, 'kr') + voteCount(counts, 'us');
       for (const candidate of ['tw', 'kr', 'us']) {
         const count = voteCount(counts, candidate);
+        showHeads(candidate, count);
         document.getElementById(candidate + '-count').textContent = count + ' 票';
         document.getElementById(candidate + '-bar').style.width =
           (total ? count / total * 100 : 0) + '%';
@@ -539,26 +553,20 @@
     }
 
     async function addVote(candidate) {
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const read = await fetch(votesUrl, {
-          cache: 'no-store',
-          headers: {'X-Firebase-ETag': 'true'}
-        });
-        if (!read.ok) throw new Error('讀取失敗');
-        const counts = (await read.json()) || {};
-        const tag = read.headers.get('ETag');
-        if (!tag) throw new Error('缺少 ETag');
+      const read = await fetch(votesUrl, {cache: 'no-store'});
+      if (!read.ok) throw new Error('讀取票數失敗');
 
-        counts[candidate] = voteCount(counts, candidate) + 1;
-        const write = await fetch(votesUrl, {
-          method: 'PUT',
-          headers: {'Content-Type': 'application/json', 'If-Match': tag},
-          body: JSON.stringify(counts)
-        });
-        if (write.ok) return counts;
-        if (write.status !== 412) throw new Error('寫入失敗');
-      }
-      throw new Error('同時投票的人太多');
+      const counts = (await read.json()) || {};
+      const nextCount = voteCount(counts, candidate) + 1;
+      const write = await fetch(votesUrl, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({[candidate]: nextCount})
+      });
+      if (!write.ok) throw new Error('寫入票數失敗');
+
+      counts[candidate] = nextCount;
+      return counts;
     }
 
     function showVotePhoto(candidate) {
