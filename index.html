@@ -8,7 +8,7 @@
   <style>
     * { box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+    html { overflow-anchor: none; scroll-behavior: smooth; scroll-padding-top: 86px; }
 
     body {
       margin: 0;
@@ -35,7 +35,7 @@
       padding: 10px 16px;
     }
 
-    .brand-logo { display: block; width: 120px; }
+    .brand-logo { display: block; width: 120px; height: auto; }
     .links { display: flex; gap: 22px; overflow-x: auto; white-space: nowrap; }
     .links a { color: #FFFFFF; font-weight: bold; text-decoration: none; }
 
@@ -85,6 +85,7 @@
       display: block;
       width: 100%;
       max-width: 540px;
+      height: auto;
       margin: 0 auto;
       filter: grayscale(100%);
     }
@@ -186,7 +187,9 @@
         history.replaceState(null, '', location.pathname + location.search);
       }
       window.addEventListener('pageshow', function () {
-        if (!location.hash) window.scrollTo({top: 0, behavior: 'instant'});
+        requestAnimationFrame(function () {
+          if (!location.hash) window.scrollTo({top: 0, behavior: 'instant'});
+        });
       });
     }
   </script>
@@ -195,7 +198,7 @@
 <body>
   <header>
     <nav class="nav">
-      <a class="brand" href="#top"><img class="brand-logo" alt="六鼻血" src="logo.png"></a>
+      <a class="brand" href="#top"><img class="brand-logo" alt="六鼻血" src="logo.png" width="290" height="127"></a>
       <div class="links">
         <a href="#about">節目介紹</a><a href="#poster">競選海報</a><a href="#candidates">戰力分析</a><a href="#vote">隊長投票</a><a href="#results">開票看板</a><a href="#film">正片</a><a href="#crew">製作分工</a>
       </div>
@@ -205,7 +208,7 @@
   <main id="top">
     <section class="hero">
       <div class="hero-inner">
-        <h1><img class="hero-logo" alt="六鼻血 誰是亞洲舞神" src="banner.png"></h1>
+        <h1><img class="hero-logo" alt="六鼻血 誰是亞洲舞神" src="banner.png" width="780" height="437"></h1>
         <p>人人都有機會，但隊長只有一個</p>
         <div class="actions">
           <a class="btn" href="#candidates">認識候選人</a><a class="btn secondary" href="#film">觀看正片</a>
@@ -227,7 +230,7 @@
       <div class="wrap">
         <h2>競選海報</h2>
         <img class="campaign-image" alt="《六鼻血 誰是亞洲舞神》正式海報"
-          src="poster.jpg">
+          src="poster.jpg" width="848" height="1200">
       </div>
     </section>
 
