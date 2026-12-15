@@ -305,31 +305,14 @@
     <section id="vote" class="block">
       <div class="wrap">
         <h2>隊長投票所</h2>
-        <form id="ballot">
-          <fieldset>
-            <legend>選一組你最想支持的候選人，再送出選票。</legend>
-            <label class="choose">
-            <input required type="radio" name="candidate" value="tw">1 號 柳義氣</label>
-            <label class="choose">
-            <input required type="radio" name="candidate" value="kr">2 號 黃不禮志</label>
-            <label class="choose">
-            <input required type="radio" name="candidate" value="us">3 號 香奈噁</label>
-            <div class="actions">
-              <button class="btn">送出我的選票</button><a class="btn secondary" href="#results">查看開票</a>
-            </div>
-          </fieldset>
-          <p class="status" id="status" role="status"></p>
-        </form>
+        <p><a class="btn" href="https://six-nosebleeds-dance-vote.luxeblossom.chatgpt.site/#vote">前往投票</a></p>
       </div>
     </section>
 
     <section id="results" class="block">
       <div class="wrap">
         <h2>開票看板</h2>
-        <p id="summary">讀取票數中…</p>
-        <div class="results" id="bars">
-        </div>
-        <button class="btn secondary" id="refresh" type="button">更新票數</button>
+        <p><a class="btn secondary" href="https://six-nosebleeds-dance-vote.luxeblossom.chatgpt.site/#results">查看開票</a></p>
       </div>
     </section>
 
@@ -487,99 +470,6 @@
     window.addEventListener('scroll', showScores);
     showScores();
 
-    const ballot = document.querySelector('#ballot');
-    const field = ballot.querySelector('fieldset');
-    const submit = ballot.querySelector('button');
-    const status = document.querySelector('#status');
-    const summary = document.querySelector('#summary');
-    const rows = document.querySelector('#bars');
-    const key = 'six-nosebleeds-work-in-progress-v1';
-    let loading = false;
-    for (const [id,[name]] of Object.entries(candidates)) {
-      const row = document.createElement('div');
-      row.className = 'row';
-      row.id = 'result-' + id;
-      row.innerHTML = '<div class="result-label"><span></span><span></span></div><div class="vote-heads"></div>';
-      row.querySelector('span').textContent = name;
-      rows.append(row);
-    }
-    function render({counts, voted}) {
-      const total = Object.values(counts).reduce((sum,n) => sum+n,0);
-      const max = Math.max(...Object.values(counts));
-      const leaders = Object.keys(candidates).filter(id => counts[id] === max).map(id => candidates[id][0]);
-      const lead = !total ? '等待第一張選票' : leaders.length === 1 ? leaders[0] + ' 暫時領先' : leaders.join('、') + ' 並列領先';
-      summary.textContent = '本機試投 · ' + '共 ' + total + ' 票 · ' + lead;
-      for (const id of Object.keys(candidates)) {
-        const row = document.querySelector('#result-' + id);
-        const percent = total ? Math.round(counts[id] / total * 100) : 0;
-        row.querySelector('.result-label span:last-child').textContent = counts[id] + ' 票（' + percent + '%）';
-        const heads = row.querySelector('.vote-heads');
-        if (heads.childElementCount !== counts[id]) {
-          const icons = document.createDocumentFragment();
-          for (let index = 0; index < counts[id]; index += 1) {
-            const image = document.createElement('img');
-            image.src = voteHeads[id][index % voteHeads[id].length];
-            image.alt = '';
-            icons.append(image);
-          }
-          heads.replaceChildren(icons);
-        }
-      }
-      field.querySelectorAll('input').forEach(input => {
-        input.checked = voted ? input.value === voted : input.checked;
-        input.disabled = Boolean(voted);
-      });
-      submit.disabled = Boolean(voted);
-      status.textContent = voted ? '已投票給 ' + candidates[voted][0] + '。' : '這份草稿只記錄目前瀏覽器的試投。';
-    }
-    async function request(choice) {
-      let voted = localStorage.getItem(key);
-      if (!Object.hasOwn(candidates, voted)) voted = null;
-      if (choice && !voted) {
-        localStorage.setItem(key, choice);
-        voted = choice;
-      }
-      return {
-        counts: {tw: +(voted === 'tw'), kr: +(voted === 'kr'), us: +(voted === 'us')},
-        voted,
-      };
-    }
-    async function refresh(choice) {
-      if (loading) return;
-      loading = true;
-      submit.disabled = true;
-      try {
-        const data = await request(choice);
-        render(data);
-        if (choice && data.voted) showVotePhoto(data.voted);
-      } catch {
-        submit.disabled = false;
-        status.textContent = '目前無法讀取票箱，請稍後再試。';
-        summary.textContent = '暫時無法更新票數。';
-      } finally {
-        loading = false;
-      }
-    }
-    const thanksPhotos = {
-      tw: 'tw-thanks.jpg',
-      us: 'us-thanks.jpg',
-      kr: 'kr-thanks.jpg',
-    };
-
-    function showVotePhoto(id) {
-      const photo = document.querySelector('#voted-candidate-image');
-      photo.src = thanksPhotos[id];
-      photo.alt = candidates[id][0] + '的謝票照';
-      document.querySelector('#vote-photo-title').textContent = {tw: '多謝多謝 🙄🙄', kr: '康桑哈米達 😘', us: '栓Q~ 💅💅'}[id];
-      document.getElementById('vote-photo').style.display = 'block';
-      document.querySelector('#vote-photo .close-popup').focus();
-    }
-    ballot.addEventListener('submit',event => {
-      event.preventDefault();
-      const choice = new FormData(ballot).get('candidate');
-      if (choice) refresh(choice);
-    });
-    document.querySelector('#refresh').addEventListener('click',() => refresh());
     const navLinks = [...document.querySelectorAll('.links a')];
     const navSections = navLinks.map(link => document.getElementById(link.hash.slice(1)));
     const header = document.querySelector('header');
@@ -604,7 +494,6 @@
     window.addEventListener('resize', updateNavigation);
     window.addEventListener('pageshow', updateNavigation);
     updateNavigation();
-    refresh();
   </script>
 </body>
 </html>
