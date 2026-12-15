@@ -38,7 +38,6 @@
     .brand-logo { display: block; width: 120px; }
     .links { display: flex; gap: 22px; overflow-x: auto; white-space: nowrap; }
     .links a { color: #FFFFFF; font-weight: bold; text-decoration: none; }
-    .links a.active { color: #FF7EB3; }
 
     .hero {
       display: flex;
@@ -135,9 +134,6 @@
     .results { padding: 12px 18px; margin-bottom: 16px; background: #141418; border: 1px solid #26262E; }
     .row { margin: 16px 0; }
     .result-label { display: flex; justify-content: space-between; gap: 12px; font-weight: bold; }
-    .vote-heads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .vote-heads img { width: 56px; height: 56px; object-fit: contain; }
-    #result-kr img { padding: 0; width: 64px; height: 64px; }
 
     .film-player { max-width: 900px; margin: 24px auto 0; text-align: center; }
     .film-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000000; }
@@ -180,6 +176,8 @@
       .grid { flex-direction: column; }
       .crew-grid li { width: 50%; }
     }
+    .result-track { height: 12px; margin-top: 6px; background: #26262E; }
+    .result-fill { width: 0; height: 100%; transition: width 0.3s; }
   </style>
 </head>
 
@@ -217,7 +215,7 @@
     <section id="poster" class="block">
       <div class="wrap">
         <h2>競選海報</h2>
-        <img class="campaign-image" alt="《六鼻血 誰是亞洲舞神》正式海報" loading="lazy" decoding="async"
+        <img class="campaign-image" alt="《六鼻血 誰是亞洲舞神》正式海報"
           src="poster.jpg">
       </div>
     </section>
@@ -227,7 +225,7 @@
         <h2>候選人戰力分析</h2>
         <div class="grid">
           <article class="card" data-candidate="tw">
-            <img class="candidate-image" alt="柳義氣角色照" loading="lazy" decoding="async"
+            <img class="candidate-image" alt="柳義氣角色照"
               src="tw.jpg">
             <div class="poster">
               <span class="num">01</span>
@@ -251,7 +249,7 @@
             </div>
           </article>
           <article class="card" data-candidate="kr">
-            <img class="candidate-image" alt="黃不禮志角色照" loading="lazy" decoding="async"
+            <img class="candidate-image" alt="黃不禮志角色照"
               src="kr.jpg">
             <div class="poster">
               <span class="num">02</span>
@@ -275,7 +273,7 @@
             </div>
           </article>
           <article class="card" data-candidate="us">
-            <img class="candidate-image" alt="香奈噁角色照" loading="lazy" decoding="async"
+            <img class="candidate-image" alt="香奈噁角色照"
               src="us.jpg">
             <div class="poster">
               <span class="num">03</span>
@@ -305,14 +303,37 @@
     <section id="vote" class="block">
       <div class="wrap">
         <h2>隊長投票所</h2>
-        <p><a class="btn" href="https://six-nosebleeds-dance-vote.luxeblossom.chatgpt.site/#vote">前往投票</a></p>
+        <form id="ballot">
+          <fieldset>
+            <legend>選一組你最想支持的候選人，再送出選票。</legend>
+            <label class="choose"><input type="radio" name="candidate" value="tw" required> 01 柳義氣</label>
+            <label class="choose"><input type="radio" name="candidate" value="kr" required> 02 黃不禮志</label>
+            <label class="choose"><input type="radio" name="candidate" value="us" required> 03 香奈噁</label>
+            <button class="btn" id="submit-vote" type="submit">送出投票</button>
+            <p class="status" id="vote-status"></p>
+          </fieldset>
+        </form>
       </div>
     </section>
 
     <section id="results" class="block">
       <div class="wrap">
         <h2>開票看板</h2>
-        <p><a class="btn secondary" href="https://six-nosebleeds-dance-vote.luxeblossom.chatgpt.site/#results">查看開票</a></p>
+        <p id="result-status">讀取票數中…</p>
+        <div class="results">
+          <div class="row">
+            <div class="result-label"><span>柳義氣</span><span id="tw-count">0 票</span></div>
+            <div class="result-track"><div class="result-fill" id="tw-bar" style="background: #B05CE8"></div></div>
+          </div>
+          <div class="row">
+            <div class="result-label"><span>黃不禮志</span><span id="kr-count">0 票</span></div>
+            <div class="result-track"><div class="result-fill" id="kr-bar" style="background: #9DE8F4"></div></div>
+          </div>
+          <div class="row">
+            <div class="result-label"><span>香奈噁</span><span id="us-count">0 票</span></div>
+            <div class="result-track"><div class="result-fill" id="us-bar" style="background: #FF78BF"></div></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -323,8 +344,6 @@
           <iframe
             src="https://www.youtube.com/embed/Ueh9Ei8S1t8"
             title="六鼻血 誰是亞洲舞神 正片"
-            loading="lazy"
-            referrerpolicy="strict-origin-when-cross-origin"
             allow="encrypted-media; picture-in-picture; fullscreen"
             allowfullscreen>
           </iframe>
@@ -420,7 +439,6 @@
       }
     });
 
-    const voteHeads = {"tw": ["tw-head.png"], "us": ["us-head.png"], "kr": ["kr-head-1.png", "kr-head-2.png"]};
 
     const candidates = {tw:['柳義氣','#B05CE8'], kr:['黃不禮志','#9DE8F4'], us:['香奈噁','#FF78BF']};
     document.querySelectorAll('.card').forEach(card => {
@@ -470,30 +488,111 @@
     window.addEventListener('scroll', showScores);
     showScores();
 
-    const navLinks = [...document.querySelectorAll('.links a')];
-    const navSections = navLinks.map(link => document.getElementById(link.hash.slice(1)));
-    const header = document.querySelector('header');
+    const votesUrl = 'https://six-nosebleeds-production-default-rtdb.firebaseio.com/votes.json';
+    const votedKey = 'six-nosebleeds-firebase-vote';
+    const ballot = document.getElementById('ballot');
+    const voteButton = document.getElementById('submit-vote');
+    const voteStatus = document.getElementById('vote-status');
+    const resultStatus = document.getElementById('result-status');
+    let hasVoted = localStorage.getItem(votedKey) === 'yes';
+    let sendingVote = false;
 
-    function updateNavigation() {
-      const offset = Math.max(header.getBoundingClientRect().bottom,
-        Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 2;
-      let active = -1;
-      navSections.forEach((section, index) => {
-        if (section.getBoundingClientRect().top <= offset) active = index;
-      });
-      if (active >= 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-        active = navSections.length - 1;
-      }
-      navLinks.forEach((link, index) => {
-        if (index === active) link.classList.add('active');
-        else link.classList.remove('active');
-      });
+    function voteCount(counts, candidate) {
+      const count = counts[candidate];
+      return Number.isSafeInteger(count) && count >= 0 ? count : 0;
     }
 
-    window.addEventListener('scroll', updateNavigation, {passive:true});
-    window.addEventListener('resize', updateNavigation);
-    window.addEventListener('pageshow', updateNavigation);
-    updateNavigation();
+    function showCounts(counts) {
+      const total = voteCount(counts, 'tw') + voteCount(counts, 'kr') + voteCount(counts, 'us');
+      for (const candidate of ['tw', 'kr', 'us']) {
+        const count = voteCount(counts, candidate);
+        document.getElementById(candidate + '-count').textContent = count + ' 票';
+        document.getElementById(candidate + '-bar').style.width =
+          (total ? count / total * 100 : 0) + '%';
+      }
+      resultStatus.textContent = '共 ' + total + ' 票';
+    }
+
+    async function refreshVotes() {
+      try {
+        const response = await fetch(votesUrl, {cache: 'no-store'});
+        if (!response.ok) throw new Error('讀取失敗');
+        const counts = await response.json();
+        if (!sendingVote) showCounts(counts || {});
+      } catch {
+        resultStatus.textContent = '目前無法讀取票數，稍後會再試。';
+      }
+    }
+
+    async function addVote(candidate) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const read = await fetch(votesUrl, {
+          cache: 'no-store',
+          headers: {'X-Firebase-ETag': 'true'}
+        });
+        if (!read.ok) throw new Error('讀取失敗');
+        const counts = (await read.json()) || {};
+        const tag = read.headers.get('ETag');
+        if (!tag) throw new Error('缺少 ETag');
+
+        counts[candidate] = voteCount(counts, candidate) + 1;
+        const write = await fetch(votesUrl, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json', 'If-Match': tag},
+          body: JSON.stringify(counts)
+        });
+        if (write.ok) return counts;
+        if (write.status !== 412) throw new Error('寫入失敗');
+      }
+      throw new Error('同時投票的人太多');
+    }
+
+    function showVotePhoto(candidate) {
+      const messages = {tw: '多謝多謝 🙄🙄', kr: '康桑哈米達 😘', us: '栓Q~ 💅💅'};
+      const popup = document.getElementById('vote-photo');
+      const photo = document.getElementById('voted-candidate-image');
+      photo.src = candidate + '.jpg';
+      photo.alt = candidates[candidate][0] + '的謝票照';
+      document.getElementById('vote-photo-title').textContent = messages[candidate];
+      popup.style.display = 'block';
+      popup.querySelector('.close-popup').focus();
+    }
+
+    if (hasVoted) {
+      voteButton.disabled = true;
+      voteStatus.textContent = '這個瀏覽器已經投過票。';
+    }
+
+    ballot.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (hasVoted || sendingVote || localStorage.getItem(votedKey) === 'yes') {
+        voteStatus.textContent = '這個瀏覽器已經投過票，或選票正在送出。';
+        return;
+      }
+
+      const selected = ballot.querySelector('input[name="candidate"]:checked');
+      if (!selected) return;
+
+      sendingVote = true;
+      voteButton.disabled = true;
+      voteStatus.textContent = '正在送出選票…';
+      try {
+        const counts = await addVote(selected.value);
+        hasVoted = true;
+        localStorage.setItem(votedKey, 'yes');
+        showCounts(counts);
+        voteStatus.textContent = '投票成功！';
+        showVotePhoto(selected.value);
+      } catch {
+        voteStatus.textContent = '投票沒有完成，請稍後再試。';
+      } finally {
+        sendingVote = false;
+        voteButton.disabled = hasVoted;
+      }
+    });
+
+    refreshVotes();
+    setInterval(refreshVotes, 3000);
   </script>
 </body>
 </html>
