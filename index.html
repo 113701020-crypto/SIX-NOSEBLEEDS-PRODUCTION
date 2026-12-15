@@ -8,7 +8,7 @@
   <style>
     * { box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+    html { overflow-anchor: none; scroll-behavior: smooth; scroll-padding-top: 86px; }
 
     body {
       margin: 0;
@@ -180,6 +180,19 @@
     .result-track { height: 12px; margin-top: 6px; background: #26262E; }
     .result-fill { width: 0; height: 100%; transition: width 0.3s; }
   </style>
+  <script>
+    history.scrollRestoration = 'manual';
+
+    if (location.hash) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    window.addEventListener('pageshow', function () {
+      requestAnimationFrame(function () {
+        if (!location.hash) window.scrollTo({top: 0, behavior: 'instant'});
+      });
+    });
+  </script>
 </head>
 
 <body>
@@ -526,20 +539,26 @@
     }
 
     async function addVote(candidate) {
-      const read = await fetch(votesUrl, {cache: 'no-store'});
-      if (!read.ok) throw new Error('讀取票數失敗');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const read = await fetch(votesUrl, {
+          cache: 'no-store',
+          headers: {'X-Firebase-ETag': 'true'}
+        });
+        if (!read.ok) throw new Error('讀取失敗');
+        const counts = (await read.json()) || {};
+        const tag = read.headers.get('ETag');
+        if (!tag) throw new Error('缺少 ETag');
 
-      const counts = (await read.json()) || {};
-      const nextCount = voteCount(counts, candidate) + 1;
-      const write = await fetch(votesUrl, {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({[candidate]: nextCount})
-      });
-      if (!write.ok) throw new Error('寫入票數失敗');
-
-      counts[candidate] = nextCount;
-      return counts;
+        counts[candidate] = voteCount(counts, candidate) + 1;
+        const write = await fetch(votesUrl, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json', 'If-Match': tag},
+          body: JSON.stringify(counts)
+        });
+        if (write.ok) return counts;
+        if (write.status !== 412) throw new Error('寫入失敗');
+      }
+      throw new Error('同時投票的人太多');
     }
 
     function showVotePhoto(candidate) {
