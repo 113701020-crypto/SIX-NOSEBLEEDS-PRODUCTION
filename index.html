@@ -181,17 +181,17 @@
     .result-fill { width: 0; height: 100%; transition: width 0.3s; }
   </style>
   <script>
-    if (!location.hash || location.hash === '#candidates') {
-      history.scrollRestoration = 'manual';
-      if (location.hash) {
-        history.replaceState(null, '', location.pathname + location.search);
-      }
-      window.addEventListener('pageshow', function () {
-        requestAnimationFrame(function () {
-          if (!location.hash) window.scrollTo({top: 0, behavior: 'instant'});
-        });
-      });
+    history.scrollRestoration = 'manual';
+
+    if (location.hash) {
+      history.replaceState(null, '', location.pathname + location.search);
     }
+
+    window.addEventListener('pageshow', function () {
+      requestAnimationFrame(function () {
+        if (!location.hash) window.scrollTo({top: 0, behavior: 'instant'});
+      });
+    });
   </script>
 </head>
 
